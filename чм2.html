@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"> <title>Прогнозы ЧМ-2026 — Офисный тотализатор</title> <style>
+  @import url('https://fonts.cdnfonts.com/css/clash-display');
+  :root{
+    --pitch:#0F3D2E;
+    --pitch-light:#1B5C44;
+    --chalk:#F5F1E6;
+    --gold:#D9A441;
+    --coral:#E0573B;
+    --line:#2C6B50;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--pitch);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 80px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 80px);
+    color:var(--chalk);
+    font-family:'Helvetica Neue', Arial, sans-serif;
+    min-height:100vh;
+  }
+  h1,h2,h3{font-family:'Clash Display', 'Helvetica Neue', sans-serif; letter-spacing:-0.02em; margin:0;}
+  .wrap{max-width:980px;margin:0 auto;padding:28px 20px 80px;}
+  header{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    border-bottom:2px solid var(--line);
+    padding-bottom:18px;margin-bottom:28px;flex-wrap:wrap;gap:10px;
+  }
+  header .eyebrow{color:var(--gold);font-size:13px;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;}
+  header h1{font-size:38px;font-weight:700;}
+  .tabs{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap;}
+  .tab{
+    padding:9px 18px;border-radius:999px;border:1px solid var(--line);
+    background:transparent;color:var(--chalk);cursor:pointer;font-size:14px;font-weight:600;
+    transition:all .15s;
+  }
+  .tab.active{background:var(--gold);color:var(--pitch);border-color:var(--gold);}
+  .tab:hover:not(.active){border-color:var(--gold);}
+  .card{
+    background:var(--pitch-light);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:20px;
+    margin-bottom:14px;
+  }
+  .name-bar{
+    display:flex;gap:10px;align-items:center;margin-bottom:20px;flex-wrap:wrap;
+  }
+  .name-bar input{
+    background:var(--pitch);border:1px solid var(--line);color:var(--chalk);
+    padding:9px 14px;border-radius:8px;font-size:14px;min-width:200px;
+  }
+  .name-bar button, .primary-btn{
+    background:var(--coral);color:var(--chalk);border:none;padding:9px 16px;
+    border-radius:8px;font-weight:700;cursor:pointer;font-size:14px;
+  }
+  .primary-btn:hover, .name-bar button:hover{opacity:0.9;}
+  .match{
+    display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;
+    padding:14px 0;border-bottom:1px solid var(--line);
+  }
+  .match:last-child{border-bottom:none;}
+  .match .team{font-weight:700;font-size:16px;}
+  .match .meta{font-size:12px;color:#bcd9c9;margin-top:2px;}
+  .score-input{
+    display:flex;align-items:center;gap:8px;justify-content:center;
+  }
+  .score-input input{
+    width:48px;text-align:center;background:var(--pitch);border:1px solid var(--line);
+    color:var(--chalk);border-radius:6px;padding:6px;font-size:16px;font-weight:700;
+  }
+  .team.right{text-align:right;}
+  .actual-row{
+    font-size:11px;color:var(--gold);margin-top:6px;text-align:center;letter-spacing:0.05em;
+  }
+  table{width:100%;border-collapse:collapse;}
+  th{
+    text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:0.08em;
+    color:var(--gold);padding:8px 10px;border-bottom:1px solid var(--line);
+  }
+  td{padding:10px 10px;border-bottom:1px solid var(--line);font-size:14px;}
+  tr:last-child td{border-bottom:none;}
+  .rank{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:26px;height:26px;border-radius:50%;background:var(--pitch);
+    font-weight:700;font-size:13px;
+  }
+  .rank.gold{background:var(--gold);color:var(--pitch);}
+  .points{font-weight:700;color:var(--gold);}
+  .empty{color:#8fb9a4;font-size:14px;padding:20px 0;text-align:center;}
+  .footer-note{font-size:12px;color:#8fb9a4;margin-top:30px;text-align:center;}
+  .add-match{
+    display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-top:6px;
+  }
+  .add-match input{
+    background:var(--pitch);border:1px solid var(--line);color:var(--chalk);
+    padding:9px 12px;border-radius:8px;font-size:14px;
+  }
+  .rules-toggle{font-size:13px;color:var(--gold);cursor:pointer;text-decoration:underline;margin-top:4px;display:inline-block;}
+  .rules-box{font-size:13px;line-height:1.6;color:#cfe6da;margin-top:10px;}
+  .loading{text-align:center;padding:40px;color:#8fb9a4;}
+  @media(max-width:600px){
+    header h1{font-size:28px;}
+    .match{grid-template-columns:1fr;text-align:center;}
+    .team.right{text-align:center;}
+    .add-match{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Офисный тотализатор · без денег</div>
+      <h1>ЧМ-2026</h1>
+    </div>
+    <div class="eyebrow" id="userTag">Гость</div>
+  </header>
+
+  <div class="card name-bar">
+    <span>Вы играете как:</span>
+    <input id="playerName" placeholder="Введите имя" maxlength="24">
+    <button onclick="setPlayer()">Сохранить</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="predict" onclick="switchTab('predict')">Мои прогнозы</button>
+    <button class="tab" data-tab="leaderboard" onclick="switchTab('leaderboard')">Таблица лидеров</button>
+    <button class="tab" data-tab="admin" onclick="switchTab('admin')">Матчи и результаты</button>
+  </div>
+
+  <div id="predict" class="tab-content">
+    <div class="card">
+      <h3 style="margin-bottom:10px;">Сделайте прогноз на счёт</h3>
+      <span class="rules-toggle" onclick="toggleRules()">Правила начисления очков</span>
+      <div class="rules-box" id="rulesBox" style="display:none;">
+        Точный счёт — 5 очков. Угадан исход (победа/ничья) и разница мячей не важна, но направление верное — 2 очка. Неверный прогноз — 0 очков. Изменить прогноз можно до того, как организатор внесёт результат матча.
+      </div>
+      <div id="matchList" style="margin-top:16px;"></div>
+    </div>
+  </div>
+
+  <div id="leaderboard" class="tab-content" style="display:none;">
+    <div class="card">
+      <h3 style="margin-bottom:14px;">Рейтинг участников</h3>
+      <table id="leaderTable">
+        <thead><tr><th>#</th><th>Участник</th><th>Очки</th><th>Точных счётов</th></tr></thead>
+        <tbody id="leaderBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="admin" class="tab-content" style="display:none;">
+    <div class="card">
+      <h3 style="margin-bottom:10px;">Добавить матч</h3>
+      <div class="add-match">
+        <input id="newTeamA" placeholder="Команда А">
+        <input id="newTeamB" placeholder="Команда Б">
+        <button class="primary-btn" onclick="addMatch()">Добавить</button>
+      </div>
+      <div class="footer-note" style="margin-top:6px;">Видно всем — используйте для общего списка матчей офиса.</div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:14px;">Внести фактический результат</h3>
+      <div id="adminMatchList"></div>
+    </div>
+  </div>
+
+  <div class="footer-note">Прогнозы и результаты видны всем участникам офиса. Игра ведётся на очки, без реальных денег.</div> </div>
+
+<script>
+// ВСТАВЬТЕ СЮДА URL ВАШЕГО GOOGLE APPS SCRIPT (заканчивается на /exec) const API_URL = 'https://script.google.com/macros/s/AKfycbwxSba_5HfhGzhJ403GfIcgauUaXEKLcm7zgPGjnuv1QxvnHUm_nGyvvnbCgoKTyAGbDA/exec';
+
+let player = '';
+let matches = [];
+let predictions = {}; // key: player|matchId -> {a,b}
+
+async function apiGet(action){
+  const res = await fetch(`${API_URL}?action=${action}`);
+  return res.json();
+}
+async function apiPost(payload){
+  // Apps Script web apps don't support custom headers well with simple fetch + CORS,
+  // so we send as text/plain which avoids a CORS preflight.
+  return fetch(API_URL, {
+    method: 'POST',
+    headers: {'Content-Type': 'text/plain;charset=utf-8'},
+    body: JSON.stringify(payload)
+  });
+}
+
+async function loadAll(){
+  try{
+    const data = await apiGet('all');
+    matches = (data.matches || []).map(m => ({
+      id: m.id, teamA: m.teamA, teamB: m.teamB,
+      actualA: m.actualA === '' ? null : Number(m.actualA),
+      actualB: m.actualB === '' ? null : Number(m.actualB)
+    }));
+    predictions = {};
+    (data.predictions || []).forEach(p => {
+      predictions[p.player + '|' + p.matchId] = {
+        a: p.predA === '' ? '' : Number(p.predA),
+        b: p.predB === '' ? '' : Number(p.predB)
+      };
+    });
+  }catch(e){
+    console.error('Не удалось загрузить данные', e);
+    document.getElementById('matchList').innerHTML =
+      '<div class="empty">Не удалось подключиться к таблице. Проверьте API_URL в коде сайта.</div>';
+  }
+}
+
+function setPlayer(){
+  const v = document.getElementById('playerName').value.trim();
+  if(!v) return;
+  player = v;
+  document.getElementById('userTag').textContent = player;
+  renderPredict();
+}
+
+function toggleRules(){
+  const b = document.getElementById('rulesBox');
+  b.style.display = b.style.display === 'none' ? 'block' : 'none'; }
+
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===name));
+  document.querySelectorAll('.tab-content').forEach(c=>c.style.display = c.id===name ? 'block':'none');
+  if(name==='leaderboard') renderLeaderboard();
+  if(name==='admin') renderAdmin();
+  if(name==='predict') renderPredict();
+}
+
+async function addMatch(){
+  const a = document.getElementById('newTeamA').value.trim();
+  const b = document.getElementById('newTeamB').value.trim();
+  if(!a || !b) return;
+  await apiPost({action:'addMatch', teamA:a, teamB:b});
+  document.getElementById('newTeamA').value='';
+  document.getElementById('newTeamB').value='';
+  await loadAll();
+  renderAdmin();
+  renderPredict();
+}
+
+function renderPredict(){
+  const el = document.getElementById('matchList');
+  if(!player){
+    el.innerHTML = '<div class="empty">Введите имя выше, чтобы делать прогнозы.</div>';
+    return;
+  }
+  if(matches.length===0){
+    el.innerHTML = '<div class="empty">Матчи ещё не добавлены. Перейдите во вкладку «Матчи и результаты».</div>';
+    return;
+  }
+  el.innerHTML = matches.map(m=>{
+    const key = player+'|'+m.id;
+    const pred = predictions[key] || {a:'',b:''};
+    const finished = m.actualA !== null;
+    return `<div class="match">
+      <div class="team">${m.teamA}</div>
+      <div>
+        <div class="score-input">
+          <input type="number" min="0" max="20" value="${pred.a}" id="${key}-a" ${finished?'disabled':''} onchange="updatePrediction('${m.id}')">
+          <span>:</span>
+          <input type="number" min="0" max="20" value="${pred.b}" id="${key}-b" ${finished?'disabled':''} onchange="updatePrediction('${m.id}')">
+        </div>
+        ${finished ? `<div class="actual-row">Результат: ${m.actualA}:${m.actualB}</div>` : ''}
+      </div>
+      <div class="team right">${m.teamB}</div>
+    </div>`;
+  }).join('');
+}
+
+async function updatePrediction(matchId){
+  const key = player+'|'+matchId;
+  const a = document.getElementById(key+'-a').value;
+  const b = document.getElementById(key+'-b').value;
+  predictions[key] = {a: a===''?'':parseInt(a), b: b===''?'':parseInt(b)};
+  await apiPost({action:'setPrediction', player, matchId, predA: predictions[key].a, predB: predictions[key].b}); }
+
+function renderAdmin(){
+  const el = document.getElementById('adminMatchList');
+  if(matches.length===0){ el.innerHTML = '<div class="empty">Нет матчей.</div>'; return; }
+  el.innerHTML = matches.map(m=>`
+    <div class="match">
+      <div class="team">${m.teamA}</div>
+      <div class="score-input">
+        <input type="number" min="0" max="20" value="${m.actualA ?? ''}" id="act-${m.id}-a">
+        <span>:</span>
+        <input type="number" min="0" max="20" value="${m.actualB ?? ''}" id="act-${m.id}-b">
+        <button class="primary-btn" style="padding:6px 12px;" onclick="setResult('${m.id}')">OK</button>
+      </div>
+      <div class="team right">${m.teamB}</div>
+    </div>
+  `).join('');
+}
+
+async function setResult(matchId){
+  const a = document.getElementById('act-'+matchId+'-a').value;
+  const b = document.getElementById('act-'+matchId+'-b').value;
+  if(a==='' || b==='') return;
+  await apiPost({action:'setResult', matchId, actualA: parseInt(a), actualB: parseInt(b)});
+  await loadAll();
+  renderAdmin();
+  renderPredict();
+}
+
+function calcPoints(pred, m){
+  if(m.actualA===null || pred.a===''||pred.a===undefined||pred.b===''||pred.b===undefined) return 0;
+  if(pred.a===m.actualA && pred.b===m.actualB) return 5;
+  const predDir = Math.sign(pred.a-pred.b);
+  const actDir = Math.sign(m.actualA-m.actualB);
+  if(predDir===actDir) return 2;
+  return 0;
+}
+
+function renderLeaderboard(){
+  const players = {};
+  Object.keys(predictions).forEach(key=>{
+    const [name, matchId] = key.split('|');
+    const m = matches.find(x=>x.id===matchId);
+    if(!m || m.actualA===null) return;
+    const pts = calcPoints(predictions[key], m);
+    if(!players[name]) players[name] = {points:0, exact:0};
+    players[name].points += pts;
+    if(pts===5) players[name].exact += 1;
+  });
+  const arr = Object.entries(players).sort((a,b)=>b[1].points - a[1].points);
+  const body = document.getElementById('leaderBody');
+  if(arr.length===0){
+    body.innerHTML = '<tr><td colspan="4" class="empty">Пока нет результатов. Внесите итоги матчей.</td></tr>';
+    return;
+  }
+  body.innerHTML = arr.map((p,i)=>`
+    <tr>
+      <td><span class="rank ${i===0?'gold':''}">${i+1}</span></td>
+      <td>${p[0]}</td>
+      <td class="points">${p[1].points}</td>
+      <td>${p[1].exact}</td>
+    </tr>
+  `).join('');
+}
+
+(async function init(){
+  document.getElementById('matchList').innerHTML = '<div class="loading">Загрузка…</div>';
+  await loadAll();
+  renderPredict();
+})();
+</script>
+</body>
+</html>
